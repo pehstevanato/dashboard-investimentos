@@ -8,7 +8,11 @@ const GEMINI_FALLBACK_MODEL = "gemini-flash-lite-latest";
 // 429 (limite de requisições) e 5xx (ex.: 503 "modelo sobrecarregado") são
 // falhas passageiras do lado do Google: vale tentar de novo. 4xx não.
 const STATUS_TEMPORARIOS = new Set([429, 500, 502, 503, 504]);
-const ESPERAS_MS = [800, 2000];
+// Espera antes de repetir o modelo principal (uma nova tentativa só).
+const ESPERAS_MS = [1000];
+// Quando sobrecarregado, o Gemini às vezes não responde em vez de devolver
+// 503: sem limite de tempo, a requisição ficava presa até a Vercel encerrar.
+const TEMPO_LIMITE_MS = 25_000;
 
 export interface GeminiMessage {
   role: "user" | "model";
@@ -45,6 +49,7 @@ async function chamarModelo(
       })),
     }),
     cache: "no-store",
+    signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
   });
 
   if (!res.ok) {
@@ -64,11 +69,14 @@ async function chamarModelo(
 }
 
 function ehTemporario(err: unknown) {
-  return err instanceof GeminiError && STATUS_TEMPORARIOS.has(err.status);
+  if (err instanceof GeminiError) return STATUS_TEMPORARIOS.has(err.status);
+  // estouro do TEMPO_LIMITE_MS
+  return err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
 }
 
-// Tenta o modelo principal até 3 vezes, esperando um pouco mais a cada falha
-// passageira, e por último o modelo de reserva. Erros que não são passageiros
+// Tenta o modelo principal até 2 vezes e, se as duas falharem de forma
+// passageira (sobrecarga, limite ou demora), o modelo de reserva. No pior caso
+// leva uns 75 s, dentro do maxDuration da rota. Erros que não são passageiros
 // (chave inválida, requisição malformada) sobem na hora.
 export async function generateChatReply(
   systemInstruction: string,

@@ -59,6 +59,8 @@ export function InvestmentChat() {
         headers: { "Content-Type": "application/json" },
         // o servidor só usa as 20 últimas; mandar só elas mantém a requisição pequena
         body: JSON.stringify({ messages: nextMessages.slice(-20) }),
+        // um pouco acima do maxDuration da rota: nunca fica em "Pensando..." pra sempre
+        signal: AbortSignal.timeout(95_000),
       });
       const data = await res.json();
 
@@ -68,8 +70,12 @@ export function InvestmentChat() {
       }
 
       setMessages((prev) => [...prev, { role: "assistant", content: data.reply }]);
-    } catch {
-      setError("Falha de conexão. Tente novamente.");
+    } catch (err) {
+      setError(
+        err instanceof DOMException && err.name === "TimeoutError"
+          ? "O assistente demorou demais para responder. Tente novamente em instantes."
+          : "Falha de conexão. Tente novamente.",
+      );
     } finally {
       setPending(false);
     }

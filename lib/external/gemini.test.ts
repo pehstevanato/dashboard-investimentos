@@ -36,10 +36,9 @@ describe("generateChatReply", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("usa o modelo de reserva depois de 3 falhas passageiras", async () => {
+  it("usa o modelo de reserva depois de 2 falhas passageiras", async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(resposta(503))
       .mockResolvedValueOnce(resposta(503))
       .mockResolvedValueOnce(resposta(429))
       .mockResolvedValueOnce(resposta(200, "da reserva"));
@@ -49,8 +48,32 @@ describe("generateChatReply", () => {
     await vi.runAllTimersAsync();
 
     await expect(promessa).resolves.toBe("da reserva");
-    expect(fetchMock).toHaveBeenCalledTimes(4);
-    expect(String(fetchMock.mock.calls[3][0])).toContain("gemini-flash-lite-latest");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(String(fetchMock.mock.calls[2][0])).toContain("gemini-flash-lite-latest");
+  });
+
+  it("trata a demora (estouro do limite de tempo) como falha passageira", async () => {
+    const demora = new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(demora)
+      .mockResolvedValueOnce(resposta(200, "depois da demora"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const promessa = generateChatReply("sistema", mensagens);
+    await vi.runAllTimersAsync();
+
+    await expect(promessa).resolves.toBe("depois da demora");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("devolve o último erro quando nem o modelo de reserva responde", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(resposta(503)));
+
+    const promessa = generateChatReply("sistema", mensagens);
+    const verificacao = expect(promessa).rejects.toThrow("Gemini respondeu 503");
+    await vi.runAllTimersAsync();
+    await verificacao;
   });
 
   it("não insiste em erro que não é passageiro (chave inválida)", async () => {

@@ -5,6 +5,9 @@ import { generateChatReply, GeminiMessage } from "@/lib/external/gemini";
 import { formatBRL } from "@/lib/format";
 import { chatRequestSchema } from "@/lib/validation";
 
+// Pior caso do cliente do Gemini (tentativas com limite de 25 s cada) cabe aqui.
+export const maxDuration = 90;
+
 // Só as últimas mensagens vão para o Gemini: o contexto fica curto e a cota rende mais.
 const HISTORY_SENT_TO_MODEL = 20;
 
