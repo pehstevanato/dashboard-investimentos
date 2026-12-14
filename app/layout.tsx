@@ -21,7 +21,8 @@ const fontMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Investimentos",
-  description: "Controle e lançamento dos meus investimentos",
+  description:
+    "Acompanhe renda variável, renda fixa e proventos em um só lugar, com cotações atualizadas e assistente de aportes com IA.",
 };
 
 export default function RootLayout({

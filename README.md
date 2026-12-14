@@ -8,7 +8,7 @@ Aplicação web para acompanhar uma carteira de investimentos pessoal em um só 
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3FCF8E?logo=supabase&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini-assistente-8E75B2?logo=googlegemini&logoColor=white)
 
-**▶ [Abrir o app](https://dashboard-investimentos-zeta.vercel.app/)** · conta de demonstração, com dados fictícios: `demo@example.com` / `SENHA_DA_DEMO`
+**▶ [Abrir o app](https://dashboard-investimentos-zeta.vercel.app/)** · para testar, crie uma conta gratuita. As capturas abaixo usam uma carteira com dados fictícios.
 
 ![Resumo da carteira](docs/prints/01_dashboard.png)
 
